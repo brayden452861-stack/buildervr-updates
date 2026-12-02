@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1796185720|8308560';
+const CACHE_VERSION = '1796187013|14992907';
 /** @type {string} */
 const CACHE_PREFIX = 'Paintbox-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
