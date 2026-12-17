@@ -110,29 +110,40 @@ body {
 		</div>
 
 		<script>
-// The big game files are stored in parts (each under 25 MiB, Cloudflare's limit): fetch the parts and join them.
+// The big game files are stored in parts (each under 25 MiB, Cloudflare's limit). When the game asks for
+// one, the parts are streamed one after another as if they were one file (no big copies in memory, and
+// the loading bar moves as they come in).
 (function () {
-	var SPLIT = {"index.pck": 3, "index.wasm": 2};
+	var SPLIT = {"index.pck": [3, 50010452], "index.wasm": [2, 39514754]};
 	var orig = window.fetch.bind(window);
 	window.fetch = function (input, init) {
 		var url = (typeof input === 'string') ? input : input.url;
 		var name = url.split('?')[0].split('/').pop();
-		if (SPLIT[name]) {
-			var jobs = [];
-			for (var i = 0; i < SPLIT[name]; i++) {
-				jobs.push(orig(name + '.part' + i, init).then(function (r) {
-					if (!r.ok) { throw new Error('Missing part of ' + name); }
-					return r.arrayBuffer();
-				}));
+		var info = SPLIT[name];
+		if (!info) { return orig(input, init); }
+		var i = 0, reader = null;
+		var body = new ReadableStream({
+			pull: function (ctrl) {
+				var step = function () {
+					if (reader === null) {
+						if (i >= info[0]) { ctrl.close(); return Promise.resolve(); }
+						return orig(name + '.part' + (i++), {cache: 'no-cache'}).then(function (r) {
+							if (!r.ok || !r.body) { throw new Error('Missing part of ' + name + ' (' + r.status + ')'); }
+							reader = r.body.getReader();
+							return step();
+						});
+					}
+					return reader.read().then(function (res) {
+						if (res.done) { reader = null; return step(); }
+						ctrl.enqueue(res.value);
+					});
+				};
+				return step();
 			}
-			return Promise.all(jobs).then(function (bufs) {
-				var blob = new Blob(bufs);
-				return new Response(blob, {status: 200, headers: {
-					'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
-					'Content-Length': String(blob.size)}});
-			});
-		}
-		return orig(input, init);
+		});
+		return Promise.resolve(new Response(body, {status: 200, headers: {
+			'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
+			'Content-Length': String(info[1])}}));
 	};
 })();
 </script>
