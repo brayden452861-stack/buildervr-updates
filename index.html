@@ -109,7 +109,34 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
+		<script>
+// The big game files are stored in parts (each under 25 MiB, Cloudflare's limit): fetch the parts and join them.
+(function () {
+	var SPLIT = {"index.pck": 3, "index.wasm": 2};
+	var orig = window.fetch.bind(window);
+	window.fetch = function (input, init) {
+		var url = (typeof input === 'string') ? input : input.url;
+		var name = url.split('?')[0].split('/').pop();
+		if (SPLIT[name]) {
+			var jobs = [];
+			for (var i = 0; i < SPLIT[name]; i++) {
+				jobs.push(orig(name + '.part' + i, init).then(function (r) {
+					if (!r.ok) { throw new Error('Missing part of ' + name); }
+					return r.arrayBuffer();
+				}));
+			}
+			return Promise.all(jobs).then(function (bufs) {
+				var blob = new Blob(bufs);
+				return new Response(blob, {status: 200, headers: {
+					'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
+					'Content-Length': String(blob.size)}});
+			});
+		}
+		return orig(input, init);
+	};
+})();
+</script>
+<script src="index.js"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":50010452,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
