@@ -1,0 +1,6 @@
+{
+  // Cloudflare: serve this folder as a static site (the web version of Paintbox)
+  "name": "paintbox",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
