@@ -114,7 +114,7 @@ body {
 // one, the parts are streamed one after another as if they were one file (no big copies in memory, and
 // the loading bar moves as they come in).
 (function () {
-	var SPLIT = {"index.pck": [7, 143864116], "index.wasm": [2, 39514754]};
+	var SPLIT = {"index.pck": [7, 143876628], "index.wasm": [2, 39514754]};
 	var orig = window.fetch.bind(window);
 	window.fetch = function (input, init) {
 		var url = (typeof input === 'string') ? input : input.url;
@@ -149,7 +149,7 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":143864116,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":143876628,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
