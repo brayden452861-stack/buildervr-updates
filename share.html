@@ -47,8 +47,10 @@ if (/^([0-9]{6}|[a-z0-9]{12,40})$/.test(w || "")) {
   $("home").querySelectorAll("h1,p,#go").forEach(x => x.hidden = true);
   let got = false;
   const connect = () => { say("Connecting..."); share.state = "connecting"; peer = new Peer();
-    peer.on("open", () => { const c = peer.connect(PREFIX + w); say("Waiting for them to press Allow."); share.state = "waiting"; c.on("close", () => { if (!got) { share.state = "refused"; say("They said no."); } }); });
+    peer.on("open", () => { const c = peer.connect(PREFIX + w); say("Connecting to the shared screen..."); share.state = "waiting"; const me = peer;
+      if (w.length > 6) setTimeout(() => { if (!got && peer === me) { me.destroy(); connect(); } }, 8000); /* that page may be gone: try again */ c.on("close", () => { if (!got) { share.state = "refused"; say("They said no."); } }); });
     peer.on("call", k => { if (k.peer !== PREFIX + w) return; k.answer(); k.on("stream", s => { got = true; share.state = "watching"; $("home").hidden = true; $("v").hidden = false; $("v").srcObject = s; $("v").play(); });
+      k.on("iceStateChanged", st => { if (st === "failed" || st === "disconnected") setTimeout(() => { if (k.peerConnection && ["failed", "disconnected"].includes(k.peerConnection.iceConnectionState)) k.close(); }, 4000); });
       k.on("close", () => { got = false; share.state = "ended"; $("v").hidden = true; $("home").hidden = false; say("They stopped sharing."); peer.destroy(); setTimeout(connect, 3000); }); });
     peer.on("error", e => { share.state = "error: " + e.type; say(e.type === "peer-unavailable" ? "Waiting for the screen share to start..." : "Problem: " + e.type); got = false; peer.destroy(); setTimeout(connect, 3000); }); };
   connect();
